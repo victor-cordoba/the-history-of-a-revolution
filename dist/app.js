@@ -255,7 +255,7 @@ export default async function start(version) {
         else if (atlas) { const q = atlas.width / W.w; x.drawImage(atlas, bx * q + 0.7, by * q + 0.7, bw * q - 1.4, bh * q - 1.4, 0, 0, bw, bh); }
         else { x.fillStyle = '#e4dfd7'; x.fillRect(0, 0, bw, bh); }
         if (w === pressed) { x.fillStyle = 'rgba(29,27,25,.16)'; x.fillRect(0, 0, bw, bh); }
-        if (w === ring) { const p = 1 / (w.scale * c.k); x.lineJoin = 'round'; x.lineWidth = 6 * p; x.strokeStyle = '#fbfaf6'; x.strokeRect(-3 * p, -3 * p, bw + 6 * p, bh + 6 * p); x.lineWidth = 3 * p; x.strokeStyle = '#a63a24'; x.strokeRect(-3 * p, -3 * p, bw + 6 * p, bh + 6 * p); }
+        if (w === ring) { const p = 1 / (w.scale * c.k); x.lineJoin = 'round'; x.lineWidth = 6 * p; x.strokeStyle = '#f0efeb'; x.strokeRect(-3 * p, -3 * p, bw + 6 * p, bh + 6 * p); x.lineWidth = 3 * p; x.strokeStyle = '#a63a24'; x.strokeRect(-3 * p, -3 * p, bw + 6 * p, bh + 6 * p); }
       }
     },
     sharpen() {
@@ -327,7 +327,7 @@ export default async function start(version) {
   async function openZoom(animate) {
     zoom.hidden = false; viewer.active = true; viewer.W = 0; viewer.resize(); page.inert = true;
     $('canvas', zoom).setAttribute('aria-label', current.title);
-    if (animate && !calm.matches) { viewer.cam = heroCam(); zoom.animate([{ backgroundColor: 'rgba(251,250,246,0)' }, { backgroundColor: '#fbfaf6' }], { duration: 260 }); $('.hero', page).style.visibility = 'hidden'; viewer.fly(viewer.fit(), 480).then(() => { const h = $('.hero', page); if (h) h.style.visibility = ''; }); }
+    if (animate && !calm.matches) { viewer.cam = heroCam(); zoom.animate([{ backgroundColor: 'rgba(240,239,235,0)' }, { backgroundColor: '#f0efeb' }], { duration: 260 }); $('.hero', page).style.visibility = 'hidden'; viewer.fly(viewer.fit(), 480).then(() => { const h = $('.hero', page); if (h) h.style.visibility = ''; }); }
     viewer.paint(); viewer.sharpen(); $('canvas', zoom).focus({ preventScroll: true });
   }
   async function closeZoom(animate) {
@@ -335,7 +335,7 @@ export default async function start(version) {
     const hero = $('.hero', page); page.inert = false;
     if (animate && hero && !calm.matches) {
       hero.style.visibility = 'hidden';
-      const bg = zoom.animate([{ backgroundColor: '#fbfaf6' }, { backgroundColor: 'rgba(251,250,246,0)' }], { duration: 300, fill: 'forwards' });
+      const bg = zoom.animate([{ backgroundColor: '#f0efeb' }, { backgroundColor: 'rgba(240,239,235,0)' }], { duration: 300, fill: 'forwards' });
       await viewer.fly(heroCam(), 360); hero.style.visibility = ''; bg.cancel();
     }
     if (route().zoom) return;
@@ -414,7 +414,7 @@ export default async function start(version) {
     page.hidden = false; page.inert = false; page.tabIndex = -1;
     if (w) workPage(w); else if (r.name === 'works') listPage(); else textPage(r.name);
     page.scrollTop = forward ? 0 : scrolls.get(location.hash) ?? 0;
-    home.inert = true; theme('#fbfaf6');
+    home.inert = true; theme('#f0efeb');
     if (w) heroPreview(w);
     page.focus({ preventScroll: true });
     if (calm.matches || !from) { wall.active = false; return; }
