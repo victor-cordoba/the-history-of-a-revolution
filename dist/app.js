@@ -7,6 +7,8 @@ const dpr = () => Math.min(devicePixelRatio || 1, 3);
 const ease = t => 1 - (1 - t) ** 4;
 const EASE = 'cubic-bezier(.32,.72,0,1)';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// Only paired ** marks carry emphasis from the exhibition copy.
+const rich = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON = { back: 'M15 5l-7 7 7 7', down: 'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14', out: 'M7 17L17 7M9 7h8v8', wall: 'M4 5h7v9H4zM14 5h6v5h-6zM14 13h6v6h-6zM4 17h7v2H4z', share: 'M12 15V4M8 7.5L12 3.5l4 4M7 11H5v9h14v-9h-2' };
 
@@ -346,8 +348,7 @@ export default async function start(version) {
   /* ---------- Pages ---------- */
   const bar = (right = '') => `<header class="bar"><button class="back">${icon(ICON.back)}Back</button>${right}</header>`;
   const megabytes = n => n < 1e6 ? `${Math.round(n / 1e3)} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
-  const ask = '<p class="ask">What is it about <strong>love</strong> that makes people willing to leave everything behind for someone they don’t even know?</p>';
-  const isAsk = p => p.startsWith('What is it about love');
+  const isAsk = p => p.startsWith('What is it about ');
   const quote = p => { const [q, by] = p.split('\n— '); return `<blockquote>${esc(q)}<cite>— ${esc(by)}</cite></blockquote>`; };
 
   const plan = w => `<svg viewBox="0 0 ${W.w} ${W.h}" aria-hidden="true">${works.map(o => `<rect x="${o.box[0]}" y="${o.box[1]}" width="${o.box[2]}" height="${o.box[3]}"${o === w ? ' class="here"' : ''}/>`).join('')}</svg>`;
@@ -365,7 +366,7 @@ export default async function start(version) {
       <article class="label text-in">
         <h1>${esc(w.title)}</h1>
         <p class="context">${esc(w.context)}</p><p class="medium">${esc(w.medium)}</p>
-        <div class="story">${w.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+        <div class="story">${w.paragraphs.map(p => `<p>${rich(p)}</p>`).join('')}</div>
         <p class="credit">${esc(w.credit)}</p>
         <div class="plan"><a class="map" href="#/" data-show="${w.slug}" tabindex="-1" aria-hidden="true">${plan(w)}</a>
           <div class="actions"><a href="#/" data-show="${w.slug}">${icon(ICON.wall)}Show on wall</a><button class="share">${icon(ICON.share)}Share</button></div></div>
@@ -391,7 +392,9 @@ export default async function start(version) {
     page.innerHTML = `<div class="bg"></div>${bar()}<main class="list text-in"><h1>Works</h1><ul>${sorted.map(w => `<li><a href="#/${w.slug}"><i><img src="${images.url(w, 320)}" width="${Math.round(320 * Math.min(1, w.ratio))}" height="${Math.round(320 * Math.min(1, 1 / w.ratio))}" loading="lazy" decoding="async" alt=""></i><span><b>${esc(w.title)}</b><span>${esc(w.context)}</span></span></a></li>`).join('')}</ul></main>`;
   }
   function textPage(kind) {
-    const p = data[kind], body = p.filter(t => !isAsk(t) && !t.includes('\n— ') && t !== 'The History of a Revolution').map(t => `<p>${esc(t)}</p>`).join(''), q = quote(p.find(t => t.includes('\n— ')));
+    const p = data[kind];
+    const ask = `<p class="ask">${rich(p.find(isAsk))}</p>`;
+    const body = p.filter(t => !isAsk(t) && !t.includes('\n— ') && t !== 'The History of a Revolution').map(t => `<p>${rich(t)}</p>`).join(''), q = quote(p.find(t => t.includes('\n— ')));
     page.innerHTML = `<div class="bg"></div>${bar()}<main class="text ${kind} text-in">${kind === 'entrance' ? `${q}<h1>The History of a Revolution</h1><div class="body">${body}</div>${ask}` : `${ask}<div>${body}</div>${q}`}</main>`;
   }
   let toastTimer;

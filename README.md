@@ -1,45 +1,47 @@
 # The History of a Revolution
 
-Visita interactiva de la exposición de Víctor Córdoba: https://revolution.victorcordoba.com. Web estática, sin servidor, sin base de datos y sin paquetes de npm.
+An exhibition of 31 posters that you can walk up to from your phone.
 
-- `dist/` es la web terminada. Es lo único que se sube.
-- `src/` tiene el código: `index.html`, `style.css`, `app.js`, tipografías libres e imágenes de referencia.
-- `private/` guarda los datos de partida. No se sube ni está en este repositorio, así que reconstruir solo es posible desde la carpeta original del proyecto.
+**[Visit the exhibition →](https://revolution.victorcordoba.com)**
 
-## Verla en local
+[![The exhibition wall with its 31 posters](docs/wall.webp)](https://revolution.victorcordoba.com)
+
+## Where it comes from
+
+If we talk about resistance, we have to talk about posters. And if we talk about revolutions, we have to talk about one that began two thousand years ago with a carpenter.
+
+Each poster borrows an image its audience knew by heart, such as *We Can Do It!*, a Paris street print from May 1968 or a one-dollar note. One small change lets another voice speak.
+
+Víctor Córdoba made the exhibition in 2026 for the MA Design Products at the Royal College of Art, London.
+
+## The idea
+
+The exhibition starts from a real space, a wall in the RCA studio. The aim is to keep that feeling online and make it interactive, so the wall itself is the interface.
+
+- **Look around.** Drag and pinch to move along the wall.
+- **Come closer.** Tap a poster to open it and read its story.
+- **Go deeper.** Zoom into the details, see the images behind it or download the original.
+- **Step back.** You return to the exact spot you left.
+
+![The wall, a poster, its story and the list of works on a phone](docs/phone.webp)
+
+## How it is made
+
+Plain HTML, CSS and JavaScript. The wall is a photograph of the studio drawn on a canvas, with every poster placed in its perspective. There is no framework, no database and nothing to install.
+
+To run it on your computer:
 
 ```bash
-python3 -m http.server 4173 --bind 127.0.0.1 -d dist
+git clone https://github.com/victor-cordoba/the-history-of-a-revolution.git
+cd the-history-of-a-revolution
+python3 -m http.server 4173 -d dist
 ```
 
-Abre http://localhost:4173. Para verla en el iPhone con la misma wifi, cambia `127.0.0.1` por `0.0.0.0` y abre en el móvil `http://IP-DEL-MAC:4173`.
+Then open http://localhost:4173.
 
-## Cambiar una obra
-
-1. Sustituye el máster en su carpeta de «Pósters — Originales y editables».
-2. En `private/exhibition.json`, actualiza `master`, `masterSizePixels` y `sha256` de esa obra. Los textos están en `label`. El hash se obtiene con `shasum -a 256 archivo`.
-3. Reconstruye. Si un máster no coincide con su hash, su tamaño o su hueco en la pared, la construcción se detiene y dice cuál es.
-
-Los pies y enlaces de las referencias se editan en `src/refs/refs.json`. Los enlaces a Drive y Canva no se publican.
-
-## Reconstruir
-
-Necesita Node 20 o posterior e ImageMagick (`brew install imagemagick`).
-
-```bash
-node build.mjs
-```
-
-Lee los másteres desde la carpeta que contiene este proyecto. Para usar otra, `EXHIBITION_ROOT="/ruta" node build.mjs`. Los originales nunca se modifican.
-
-## Publicar
-
-La web está en Hostinger, en la carpeta propia del subdominio, separada de la web principal. El repositorio no publica solo.
-
-1. Sube el contenido de `dist/`, incluido `.htaccess`, a `public_html` de `revolution.victorcordoba.com`.
-2. Vacía la caché de la CDN desde el panel de Hostinger.
-3. Descarga una obra y comprueba que pesa lo mismo que su máster.
-
-No quites `no-transform` de `.htaccess`. Sin eso, la CDN de Hostinger reduce las imágenes y las descargas dejan de ser los originales.
-
-Cada obra tiene su dirección, por ejemplo `https://revolution.victorcordoba.com/#/love-anyway`.
+| Folder | What is inside |
+| --- | --- |
+| `dist/` | The finished website |
+| `src/` | The code, fonts and reference images |
+| `build.mjs` | Prepares the images and builds `dist/` from the original files, which are not in this repository |
+| `docs/` | Screenshots and [maintenance notes](docs/mantenimiento.md) in Spanish |
