@@ -34,8 +34,12 @@ Lee los másteres desde la carpeta que contiene este proyecto. Para usar otra, `
 
 ## Publicar
 
-1. Crea el subdominio `revolution.victorcordoba.com` en Hostinger con su propia carpeta y activa el SSL.
-2. Sube el contenido de `dist/`, incluido `.htaccess`, a esa carpeta. No toques la web principal.
-3. Abre la web, una obra con su enlace directo y una descarga.
+La web está en Hostinger, en la carpeta propia del subdominio, separada de la web principal. El repositorio no publica solo.
+
+1. Sube el contenido de `dist/`, incluido `.htaccess`, a `public_html` de `revolution.victorcordoba.com`.
+2. Vacía la caché de la CDN desde el panel de Hostinger.
+3. Descarga una obra y comprueba que pesa lo mismo que su máster.
+
+No quites `no-transform` de `.htaccess`. Sin eso, la CDN de Hostinger reduce las imágenes y las descargas dejan de ser los originales.
 
 Cada obra tiene su dirección, por ejemplo `https://revolution.victorcordoba.com/#/love-anyway`.
