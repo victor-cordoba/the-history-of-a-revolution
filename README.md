@@ -43,5 +43,5 @@ Then open http://localhost:4173.
 | --- | --- |
 | `dist/` | The finished website |
 | `src/` | The code, fonts and reference images |
-| `build.mjs` | Prepares the images and builds `dist/` from the original files, which are not in this repository |
+| `build.mjs` | Prepares the images and builds `dist/` from the working files, which are kept outside this repository |
 | `docs/` | Screenshots and [maintenance notes](docs/mantenimiento.md) in Spanish |
