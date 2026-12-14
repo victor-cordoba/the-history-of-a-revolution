@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#c8c2bb">
 <meta property="og:title" content="The History of a Revolution">
 <meta property="og:description" content="An exhibition of 31 posters by Víctor Córdoba. Royal College of Art, London.">
-<meta property="og:image" content="https://revolution.victorcordoba.com/share.jpg">
+<meta property="og:image" content="https://revolution.victorcordoba.com/share.jpg?v=__V__">
 <meta property="og:url" content="https://revolution.victorcordoba.com/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,11 +18,13 @@
 <link rel="preload" href="exhibition.json?v=__V__" as="fetch" crossorigin>
 <link rel="preload" href="room-s.webp?v=__V__" as="fetch" crossorigin>
 <link rel="preload" href="wall-s.webp?v=__V__" as="fetch" crossorigin>
+<link rel="preload" as="image" href="entrance.svg?v=__V__">
+<link rel="preload" as="image" href="exit.svg?v=__V__">
 </head>
 <body>
 <div id="home">
   <h1 class="sr">The History of a Revolution</h1>
-  <canvas id="wall" role="img" aria-label="The exhibition wall with 31 posters. Use the list of works to open one."></canvas>
+  <canvas id="wall" role="img" aria-label="The exhibition wall with 31 posters, the entrance text and the exit text. Use the list of works to open one."></canvas>
   <nav class="rooms" aria-label="Exhibition">
     <a href="#/entrance">Entrance</a><a href="#/works">Works</a><a href="#/exit">Exit</a>
   </nav>
