@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The History of a Revolution</title>
+<meta name="description" content="An exhibition of 31 posters by Víctor Córdoba. Royal College of Art, London.">
+<meta name="theme-color" content="#c8c2bb">
+<meta property="og:title" content="The History of a Revolution">
+<meta property="og:description" content="An exhibition of 31 posters by Víctor Córdoba. Royal College of Art, London.">
+<meta property="og:image" content="https://revolution.victorcordoba.com/share.jpg">
+<meta property="og:url" content="https://revolution.victorcordoba.com/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css?v=149c96bb">
+<link rel="preload" href="exhibition.json?v=149c96bb" as="fetch" crossorigin>
+<link rel="preload" href="room-s.webp?v=149c96bb" as="fetch" crossorigin>
+<link rel="preload" href="wall-s.webp?v=149c96bb" as="fetch" crossorigin>
+</head>
+<body>
+<div id="home">
+  <h1 class="sr">The History of a Revolution</h1>
+  <canvas id="wall" role="img" aria-label="The exhibition wall with 31 posters. Use the list of works to open one."></canvas>
+  <nav class="rooms" aria-label="Exhibition">
+    <a href="#/entrance">Entrance</a><a href="#/works">Works</a><a href="#/exit">Exit</a>
+  </nav>
+  <button id="fit" class="pill" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Fit wall</button>
+  <p id="hint" class="hint"></p>
+  <ul id="posters" class="sr" aria-label="Posters on the wall"></ul>
+</div>
+<div id="page" hidden></div>
+<div id="zoom" role="dialog" aria-modal="true" aria-label="Poster, full screen" hidden>
+  <canvas role="img" tabindex="0"></canvas>
+  <button class="round" id="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div id="toast" role="status"></div>
+<noscript><p style="padding:2rem">The History of a Revolution is an interactive wall of 31 posters. Please enable JavaScript to visit it.</p></noscript>
+<script type="module">
+  import start from './app.js?v=149c96bb';
+  start('149c96bb');
+</script>
+</body>
+</html>
