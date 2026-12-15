@@ -442,7 +442,7 @@ export default async function start(version) {
   }
   function listPage() {
     const sorted = [...works].sort((a, b) => a.order - b.order);
-    page.innerHTML = `<div class="bg"></div>${bar()}<main class="list text-in"><h1>Works</h1><ul>${sorted.map(w => `<li><a href="#/${w.slug}"><i><img src="${images.url(w, 320)}" width="${Math.round(320 * Math.min(1, w.ratio))}" height="${Math.round(320 * Math.min(1, 1 / w.ratio))}" loading="lazy" decoding="async" alt=""></i><span><b>${esc(w.title)}</b><span>${esc(w.context)}</span></span></a></li>`).join('')}</ul><a class="to-stickers" href="#/stickers"><span><b>Stickers</b><span>13 designs to copy, or to add to WhatsApp</span></span>${icon('M9 6l6 6-6 6')}</a></main>`;
+    page.innerHTML = `<div class="bg"></div>${bar()}<main class="list text-in"><h1>Works</h1><ul>${sorted.map(w => `<li><a href="#/${w.slug}"><i><img src="${images.url(w, 320)}" width="${Math.round(320 * Math.min(1, w.ratio))}" height="${Math.round(320 * Math.min(1, 1 / w.ratio))}" loading="lazy" decoding="async" alt=""></i><span><b>${esc(w.title)}</b><span>${esc(w.context)}</span></span></a></li>`).join('')}</ul><p class="more"><a class="pill to-stickers" href="#/stickers">Stickers${icon('M9 6l6 6-6 6')}</a></p></main>`;
   }
   function stickerPage() {
     const stickers = [["S01","The Last Supper"],["S02","Last Man Standing"],["S04","Silence"],["S06","A Living Wage"],["S07","Beat Hate with Love"],["S08","I Gave Birth to God!"],["S09","Love in Action"],["S11","The First Funky Pontiff"],["S12","Jesus Saw That"],["S13","Haters Gonna Hate"],["S18","Every Means Every"],["S21","Ungroup"],["S23","Jesus Saves"]];
