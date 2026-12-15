@@ -82,6 +82,7 @@ class Stage {
     return { k, x: (x0 + x1) / 2 + (this.W / 2 - (s.l + s.r) / 2) / k, y: (y0 + y1) / 2 + (this.H / 2 - (s.t + s.b) / 2) / k };
   }
   fit() { return this.frame(this.content()); }
+  minK() { return this.fit().k; }
   zoomed() { return this.cam.k > this.fit().k * 1.04; }
   limit(c) {
     const f = this.fit(), k = clamp(c.k, f.k, this.max()), s = this.safe(), [x0, y0, x1, y1] = this.content();
@@ -96,7 +97,7 @@ class Stage {
     return { k, x: axis(c.x, x0, x1, s.l, s.r, this.W / 2), y: axis(c.y, y0, y1, s.t, s.b, this.H / 2) };
   }
   soft(c) { // resistance past the edges while a finger is down
-    const f = this.fit().k, m = this.max();
+    const f = this.minK(), m = this.max();
     const k = c.k < f ? f * (c.k / f) ** 0.35 : c.k > m ? m * (c.k / m) ** 0.25 : c.k, l = this.limit({ ...c, k });
     const give = (p, q) => { const d = (p - q) * k; return q + Math.sign(d) * 90 * (1 - 1 / (Math.abs(d) / 160 + 1)) / k; };
     return { k, x: give(c.x, l.x), y: give(c.y, l.y) };
@@ -183,14 +184,14 @@ class Stage {
   wheel(e) {
     e.preventDefault(); if (this.touches.size) return; this.gesture?.();
     const p = this.at(e), notched = !e.ctrlKey && (e.deltaMode !== 0 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 100 && Number.isInteger(e.deltaY)));
-    if (notched) { const c = this.goal || this.cam; return this.fly(this.limit(this.about(p.x, p.y, clamp(c.k * (e.deltaY < 0 ? 1.35 : 1 / 1.35), this.fit().k, this.max()))), 260); }
+    if (notched) { const c = this.goal || this.cam; return this.fly(this.limit(this.about(p.x, p.y, clamp(c.k * (e.deltaY < 0 ? 1.35 : 1 / 1.35), this.minK(), this.max()))), 260); }
     this.stop();
-    this.set(this.limit(e.ctrlKey ? this.about(p.x, p.y, clamp(this.cam.k * Math.exp(-clamp(e.deltaY, -50, 50) * 0.011), this.fit().k, this.max())) : { ...this.cam, x: this.cam.x + e.deltaX / this.cam.k, y: this.cam.y + e.deltaY / this.cam.k }));
+    this.set(this.limit(e.ctrlKey ? this.about(p.x, p.y, clamp(this.cam.k * Math.exp(-clamp(e.deltaY, -50, 50) * 0.011), this.minK(), this.max())) : { ...this.cam, x: this.cam.x + e.deltaX / this.cam.k, y: this.cam.y + e.deltaY / this.cam.k }));
   }
   pinch(e) {
     e.preventDefault(); if (this.touches.size) return;
     if (e.type === 'gesturestart') { this.stop(); this.gesture?.(); this.gk = this.cam.k; }
-    else if (e.type === 'gesturechange') { const p = this.at(e); this.set(this.limit(this.about(p.x, p.y, clamp(this.gk * e.scale, this.fit().k, this.max())))); }
+    else if (e.type === 'gesturechange') { const p = this.at(e); this.set(this.limit(this.about(p.x, p.y, clamp(this.gk * e.scale, this.minK(), this.max())))); }
   }
   key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return false;
@@ -231,35 +232,6 @@ export default async function start(version) {
     el.src = load(w.slug + '.svg');
     $('.rooms').before(el);
   }
-  const bleeds = new WeakMap();
-  function edges(room) {
-    if (bleeds.has(room)) return bleeds.get(room);
-    const outputs = [];
-    for(const side of [0,1,2,3]) {
-      const canvas = document.createElement('canvas');
-      const horiz = side < 2, w = horiz ? 640 : 160, h = horiz ? 160 : 640;
-      canvas.width=w;canvas.height=h;
-      const c=canvas.getContext('2d'); c.imageSmoothingQuality='high';
-      const length=horiz?w:h;
-      c.drawImage(room,side===3?room.width-3:0,side===1?room.height-3:0,horiz?room.width:3,horiz?3:room.height,0,0,horiz?w:1,horiz?1:h);
-      const edge=c.getImageData(0,0,horiz?w:1,horiz?1:h).data;
-      const sums=new Float32Array((length+1)*3);
-      for(let i=0;i<length;i++)for(let rgb=0;rgb<3;rgb++)sums[(i+1)*3+rgb]=sums[i*3+rgb]+edge[i*4+rgb];
-      const surface=c.createImageData(w,h);
-      for(let row=0;row<160;row++){
-        const band=side===0||side===2 ? 159-row:row, radius=2+row*3;
-        for(let i=0;i<length;i++){
-          const j=(horiz?band*w+i:i*w+band)*4;
-          const a=Math.max(0,i-radius), b=Math.min(length,i+radius+1);
-          for(let rgb=0;rgb<3;rgb++) surface.data[j+rgb]=(sums[b*3+rgb]-sums[a*3+rgb])/(b-a);
-          surface.data[j+3]=255;
-        }
-      }
-      c.putImageData(surface,0,0);
-      outputs.push(canvas);
-    }
-    bleeds.set(room,outputs);return outputs;
-  }
   let room, atlas, pressed = null, hidden = null, ring = null, current = null;
 
   const shadow = (() => { // one soft shadow, stretched in nine pieces under every sheet
@@ -277,11 +249,30 @@ export default async function start(version) {
 
   const wall = new Stage($('#wall'), {
     content: () => bounds, roam: 0.36,
-    max() { return Math.max(this.fit().k * 8, 26); },
+    // One real image extent for the room, including during a pinch or inertial pan.
+    inPhoto(c) {
+      const [rw,rh] = W.room, k = Math.max(c.k, (this.W+2)/rw, (this.H+2)/rh);
+      const dx = (this.W/2+1)/k, dy = (this.H/2+1)/k;
+      return { k, x: clamp(c.x,dx,rw-dx), y: clamp(c.y,dy,rh-dy) };
+    },
+    fit() { return this.inPhoto(this.frame(bounds)); },
+    // Visitors can step back from Fit wall to see the actual ceiling and side aisles.
+    minK() { return Math.max((this.W+2)/W.room[0],(this.H+2)/W.room[1]); },
+    zoomed() { return Math.abs(this.cam.k / this.fit().k - 1) > 0.025; },
+    limit(c) {
+      const f = this.fit();
+      if (c.k < f.k) {
+        const k = Math.max(this.minK(), c.k);
+        return this.inPhoto({x:f.x,y:f.y,k});
+      }
+      return this.inPhoto(Stage.prototype.limit.call(this,c));
+    },
+    set(c) { Stage.prototype.set.call(this,this.inPhoto(c)); },
+    max() { return Math.max(this.fit().k * 8, 42); },
     safe() {
       const { W: w, H: h } = this;
-      if (h > w) return { l: w * 0.03, r: w * 0.97, t: h * 0.04, b: h * 0.72 };
-      return { l: w * 0.07, r: w * 0.93, t: Math.max(h * 0.1, 22), b: h - Math.max(h * 0.16, Math.min(h * 0.35, 127)) };
+      if (h > w) return { l: w * 0.03, r: w * 0.97, t: h * 0.09, b: h * 0.81 };
+      return { l: w * 0.07, r: w * 0.93, t: h * 0.172, b: h - Math.max(h * 0.16, Math.min(h * 0.32, 123)) };
     },
     draw(x, c) {
       const d = dpr(), s = d * c.k, ox = d * this.W / 2 - c.x * s, oy = d * this.H / 2 - c.y * s;
@@ -289,24 +280,7 @@ export default async function start(version) {
       x.imageSmoothingQuality = 'high';
       if (room) {
         x.setTransform(s, 0, 0, s, ox, oy);
-        const [rw,rh]=W.room;
-        // Let small screens fall off gently beyond the edges of the photo.
-        if(oy>0 || oy+s*rh<x.canvas.height || ox>0 || ox+s*rw<x.canvas.width) {
-          x.fillStyle='#b4a99c'; x.fillRect(-6000,-6000,rw+12000,rh+12000);
-          let n=-1;for(const [left,top,w,h,a,b,u,v,x0,y0,x1,y1,on] of [
-            [0,-550,rw,551,0,0,room.width,2,0,0,0,-380,oy>0],
-            [0,rh-1,rw,551,0,room.height-2,room.width,2,0,rh,0,rh+470,oy+rh*s<x.canvas.height],
-            [-550,0,551,rh,0,0,2,room.height,0,0,-230,0,ox>0],
-            [rw-1,0,551,rh,room.width-2,0,2,room.height,rw,0,rw+230,0,ox+rw*s<x.canvas.width]
-          ]) {
-            n++;if(!on)continue;
-            x.drawImage(edges(room)[n],left,top,w,h);
-            const fade=x.createLinearGradient(x0,y0,x1,y1);
-            fade.addColorStop(0,'rgba(180,169,156,0)'); fade.addColorStop(1,'#b4a99c');
-            x.fillStyle=fade; x.fillRect(left,top,w,h);
-          }
-        }
-        x.drawImage(room, 0, -W.sky, W.room[0], W.room[1] + W.sky);
+        x.drawImage(room, 0, 0, W.room[0], W.room[1]);
       }
       // Resize vector surfaces at the camera resolution. Only skew and translation
       // are left to CSS. The same affine coordinates drive the shadow and hit test.
@@ -573,7 +547,7 @@ export default async function start(version) {
   history.scrollRestoration = 'manual';
   history.replaceState({ depth: depth() }, '', location.hash || '#/');
   wall.active = true; wall.resize();
-  try { const s = JSON.parse(sessionStorage["wall-" + version]); if (s.z > 1.04) { wall.cam = wall.limit({ x: s.x, y: s.y, k: s.z * wall.fit().k }); dismissHint(); wall.changed(); } } catch {}
+  try { const s = JSON.parse(sessionStorage["wall-" + version]); if (s.z > 1.04 || (s.z > 0 && s.z < 0.975)) { wall.cam = wall.limit({ x: s.x, y: s.y, k: s.z * wall.fit().k }); dismissHint(); wall.changed(); } } catch {}
   render(true);
   const show = (wallFile, roomFile) => Promise.all([
     bitmap(load(wallFile)).then(b => { atlas = b; wall.paint(); viewer.paint(); if (here.work && !$('.hero img.on', page)) heroPreview(here.work); }),
