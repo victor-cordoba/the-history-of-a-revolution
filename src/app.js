@@ -217,7 +217,9 @@ export default async function start(version) {
     const xs = w.corners.map(p => p[0]), ys = w.corners.map(p => p[1]);
     w.rect = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   }
-  const bounds = targets.reduce((r, { rect: q }) => [Math.min(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.max(r[3], q[3])], [1e9, 1e9, -1e9, -1e9]);
+  const extent = list => list.reduce((r, { rect: q }) => [Math.min(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.max(r[3], q[3])], [1e9, 1e9, -1e9, -1e9]);
+  // The first view frames the posters; the two texts hang beside them and are reached by panning.
+  const bounds = extent(targets), posters = extent(works), panelBySlug = new Map((W.panels || []).map(p => [p.slug, p]));
 
   /* ---------- The wall ---------- */
   const home = $('#home'), page = $('#page'), fitButton = $('#fit'), hint = $('#hint'), list = $('#posters');
@@ -255,10 +257,10 @@ export default async function start(version) {
       const dx = (this.W/2+1)/k, dy = (this.H/2+1)/k;
       return { k, x: clamp(c.x,dx,rw-dx), y: clamp(c.y,dy,rh-dy) };
     },
-    fit() { return this.inPhoto(this.frame(bounds)); },
+    fit() { return this.inPhoto(this.frame(posters)); },
     // Visitors can step back from Fit wall to see the actual ceiling and side aisles.
     minK() { return Math.max((this.W+2)/W.room[0],(this.H+2)/W.room[1]); },
-    zoomed() { return Math.abs(this.cam.k / this.fit().k - 1) > 0.025; },
+    zoomed() { const f = this.fit(); return Math.abs(this.cam.k / f.k - 1) > 0.025 || Math.hypot(this.cam.x - f.x, this.cam.y - f.y) * this.cam.k > 24; },
     limit(c) {
       const f = this.fit();
       if (c.k < f.k) {
@@ -533,7 +535,14 @@ export default async function start(version) {
     const a = e.target.closest?.('a[href^="#/"]');
     if (e.target.closest?.('.back')) return back();
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault(); go(a.hash.slice(1), bySlug.get(a.dataset.show));
+    e.preventDefault();
+    const panel = here?.name === 'wall' && a.closest('.rooms') && panelBySlug.get(a.hash.slice(2));
+    if (panel) { // Entrance and Exit first bring their text on the wall into view, then open it
+      dismissHint(); const to = wall.limit(wall.frame(panel.rect, 0.55));
+      if (calm.matches) { wall.stop(); wall.cam = to; wall.changed(); wall.paint(); return go(a.hash.slice(1)); }
+      return wall.fly(to, 520).then(() => { if (here?.name === 'wall') go(a.hash.slice(1)); });
+    }
+    go(a.hash.slice(1), bySlug.get(a.dataset.show));
   });
   addEventListener('keydown', e => {
     if (here?.zoom) {

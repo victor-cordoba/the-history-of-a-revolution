@@ -19,7 +19,7 @@ Víctor Córdoba made the exhibition in 2026 for the MA Design Products at the R
 The exhibition starts from a real space, a concrete wall in the RCA studio. The aim is to keep that feeling online and make it interactive, so the wall itself is the interface.
 
 - **Look around.** Drag and pinch to move along the wall, or step back to see the whole room.
-- **Come closer.** Tap a poster to read its story, or one of the two texts to read the entrance and the exit.
+- **Come closer.** Tap a poster to read its story. The entrance and exit texts hang at either side of the wall.
 - **Go deeper.** Zoom into the details, see the images behind it or download the original.
 - **Step back.** You return to the exact spot you left.
 
