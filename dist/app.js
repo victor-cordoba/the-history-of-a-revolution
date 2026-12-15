@@ -442,8 +442,88 @@ export default async function start(version) {
   }
   function listPage() {
     const sorted = [...works].sort((a, b) => a.order - b.order);
-    page.innerHTML = `<div class="bg"></div>${bar()}<main class="list text-in"><h1>Works</h1><ul>${sorted.map(w => `<li><a href="#/${w.slug}"><i><img src="${images.url(w, 320)}" width="${Math.round(320 * Math.min(1, w.ratio))}" height="${Math.round(320 * Math.min(1, 1 / w.ratio))}" loading="lazy" decoding="async" alt=""></i><span><b>${esc(w.title)}</b><span>${esc(w.context)}</span></span></a></li>`).join('')}</ul></main>`;
+    page.innerHTML = `<div class="bg"></div>${bar()}<main class="list text-in"><h1>Works</h1><ul>${sorted.map(w => `<li><a href="#/${w.slug}"><i><img src="${images.url(w, 320)}" width="${Math.round(320 * Math.min(1, w.ratio))}" height="${Math.round(320 * Math.min(1, 1 / w.ratio))}" loading="lazy" decoding="async" alt=""></i><span><b>${esc(w.title)}</b><span>${esc(w.context)}</span></span></a></li>`).join('')}</ul><a class="to-stickers" href="#/stickers"><span><b>Stickers</b><span>13 designs to copy, or to add to WhatsApp</span></span>${icon('M9 6l6 6-6 6')}</a></main>`;
   }
+  function stickerPage() {
+    const stickers = [["S01","The Last Supper"],["S02","Last Man Standing"],["S04","Silence"],["S06","A Living Wage"],["S07","Beat Hate with Love"],["S08","I Gave Birth to God!"],["S09","Love in Action"],["S11","The First Funky Pontiff"],["S12","Jesus Saw That"],["S13","Haters Gonna Hate"],["S18","Every Means Every"],["S21","Ungroup"],["S23","Jesus Saves"]];
+    const source = (id, big=false) => load('stickers/'+(big?'png/'+id+'.png':'thumb/'+id+'.webp'));
+    const copyIcon = icon('M9 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM16 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2');
+    const down = icon(ICON.down);
+    const file = id => 'revolution-'+id.toLowerCase()+'.png';
+    const controls = ([id,name]) => `<div class="st-controls"><button type="button" class="st-copy" aria-label="Copy ${esc(name)}">${copyIcon}<span>Copy</span></button><a href="${source(id,true)}" download="${file(id)}" aria-label="Download ${esc(name)} as PNG">${down}<span>PNG</span></a></div>`;
+    const gallery = stickers.map(([id,name],i) => `<li data-index="${i}"><button type="button" class="st-look" aria-label="Enlarge ${esc(name)}" aria-haspopup="dialog"><img src="${source(id)}" alt="${esc(name)}" width="352" height="352" decoding="async"></button>${controls(stickers[i])}</li>`).join('');
+    page.innerHTML = `<div class="bg"></div>${bar('<button class="st-share">'+icon(ICON.share)+'Share</button>')}
+     <main class="st-page text-in">
+      <div class="st-title"><h1>Stickers</h1><a class="st-pack" href="${load('stickers/revolution.wastickers')}" download="revolution.wastickers">${down}Get all 13</a></div>
+      <p class="st-intro">Copy a sticker and paste it into a chat.</p>
+      <details class="st-help"><summary>How to add the pack to WhatsApp${icon('M6 9l6 6 6-6')}</summary>
+       <ol>
+        <li>On your phone, install <a href="https://apps.apple.com/app/id1443326857" target="_blank" rel="noopener noreferrer">Sticker Maker Studio for iPhone</a> or <a href="https://play.google.com/store/apps/details?id=com.marsvard.stickermakerforwhatsapp" target="_blank" rel="noopener noreferrer">Sticker maker for Android</a>.</li>
+        <li>Tap <strong>Get all 13</strong>. Open <strong>revolution.wastickers</strong> in Downloads. On iPhone, use Share to open it in Sticker Maker Studio. On Android, choose Open with Sticker maker.</li>
+        <li>Choose <strong>Add to WhatsApp</strong> and confirm. On your computer? Use Share above to send this page to your phone.</li>
+       </ol>
+       <p>If a pasted sticker appears as a photo, use the pack instead.</p>
+      </details>
+      <ul class="st-grid">${gallery}</ul>
+     </main>
+     <dialog class="st-dialog" aria-labelledby="st-name"><button class="st-close" aria-label="Close preview">${icon('M6 6l12 12M18 6L6 18')}</button><div class="st-preview"></div></dialog>`;
+    const modal = $('.st-dialog',page), inner = $('.st-preview',modal);
+    const tip = 'Press and hold the image to copy or save it, or download the PNG.';
+    function preview(i,note='') {
+      const [id,name] = stickers[i];
+      inner.innerHTML = `<img src="${source(id,true)}" alt="${esc(name)}" width="512" height="512"><h2 id="st-name">${esc(name)}</h2>${controls(stickers[i])}<p role="status">${esc(note)}</p>`;
+      if (!modal.open) modal.showModal();
+      $('.st-copy',inner).onclick = e => copy(i,e.currentTarget);
+    }
+    function close() { if (modal.open) modal.close(); }
+    $('.st-close',modal).onclick = close;
+    modal.onclick = e => { if(e.target===modal)close(); };
+    modal.onkeydown = e => { if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();} };
+    const fetching = new Map();
+    function getPNG(id) {
+      if(!fetching.has(id)) fetching.set(id,fetch(source(id,true)).then(async r=>{
+        if(!r.ok) throw Error('Missing PNG');
+        const blob = await r.blob();
+        if(blob.type!=='image/png') throw Error('Wrong file type');
+        return blob;
+      }).catch(e=>{fetching.delete(id);throw e;}));
+      return fetching.get(id);
+    }
+    async function copy(i,button) {
+      const [id] = stickers[i];
+      try {
+        if(!navigator.clipboard?.write || !window.ClipboardItem) throw Error('Manual copy');
+        // WebKit requires write() in the tap handler. Pass a promise, with no await before write.
+        const png = getPNG(id);
+        png.catch(()=>{});
+        await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+        if(!button.isConnected)return;
+        button.classList.add('st-done');$('span',button).textContent='Copied';
+        const msg = 'Copied. Paste in your chat.';
+        if(modal.open)$('p',inner).textContent=msg;
+        else toast(msg);
+        clearTimeout(button.resetCopy);button.resetCopy=setTimeout(()=>{button.classList.remove('st-done');$('span',button).textContent='Copy';},2150);
+      } catch {
+        if(!button.isConnected)return;
+        if(modal.open)$('p',inner).textContent=tip;
+        else preview(i,tip);
+      }
+    }
+    for (const tile of page.querySelectorAll('.st-grid li')) {
+      const i = Number(tile.dataset.index);
+      $('.st-look',tile).onclick = () => preview(i);
+      $('.st-copy',tile).onclick = e => copy(i,e.currentTarget);
+    }
+    $('.st-pack',page).onclick = () => { $('.st-help',page).open = true; };
+    $('.st-share',page).onclick = async () => {
+      const url = location.href.split('#')[0]+'#/stickers';
+      try {
+        if(navigator.share && coarse.matches)await navigator.share({title:'The History of a Revolution · Stickers',url});
+        else {await navigator.clipboard.writeText(url);toast('Link copied');}
+      } catch(e) { if(e.name!=='AbortError') window.prompt('Copy the link to the stickers',url); }
+    };
+  }
+
   function textPage(kind) {
     const p = data[kind];
     const ask = `<p class="ask">${rich(p.find(isAsk))}</p>`;
@@ -468,7 +548,7 @@ export default async function start(version) {
     const id = ++turn; finishMoves(); wall.stop();
     const w = r.work; current = w ?? current; hidden = null;
     page.hidden = false; page.inert = false; page.tabIndex = -1;
-    if (w) workPage(w); else if (r.name === 'works') listPage(); else textPage(r.name);
+    if (w) workPage(w); else if (r.name === 'works') listPage(); else if (r.name === 'stickers') stickerPage(); else textPage(r.name);
     page.scrollTop = forward ? 0 : scrolls.get(location.hash) ?? 0;
     home.inert = true; theme('#f0efeb');
     if (w) heroPreview(w);
@@ -511,7 +591,7 @@ export default async function start(version) {
   const scrolls = new Map();
   function route() {
     let [name, sub] = location.hash.replace(/^#\/?/, '').split('/'); try { name = decodeURIComponent(name); } catch {}
-    if (['entrance', 'works', 'exit'].includes(name)) return { name };
+    if (['entrance', 'works', 'stickers', 'exit'].includes(name)) return { name };
     const work = bySlug.get(name);
     return work ? { name, work, zoom: sub === 'zoom' } : { name: 'wall' };
   }

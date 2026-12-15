@@ -1,0 +1,7 @@
+AddType application/octet-stream .wastickers
+<IfModule mod_headers.c>
+  <FilesMatch "\.wastickers$">
+    Header set Content-Disposition "attachment; filename=revolution.wastickers"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
