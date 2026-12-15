@@ -165,3 +165,25 @@ body:has(.st-dialog[open]) #page{overflow:hidden}
 /* Temporarily hidden: the pack, its instructions and the PNG link in the grid (the PNG stays in the enlarged view) */
 .st-pack,.st-help,.st-grid .st-controls a{display:none!important}
 .st-intro{padding-bottom:22px;border-bottom:1px solid var(--line)}
+/* Reference viewer */
+.ref-open{display:block;width:100%;text-align:left;cursor:zoom-in}
+.ref-open figcaption{color:var(--ink)}
+.ref-open img{transition:opacity .2s}
+@media(hover:hover){.ref-open:hover img{opacity:.86}}
+.rf-dialog{margin:auto;background:var(--paper);color:var(--ink);border:0;border-radius:22px;width:min(760px,94vw);max-height:94svh;padding:52px 18px 16px;overflow:auto}
+body:has(.rf-dialog[open]) #page{overflow:hidden}
+.rf-dialog::backdrop{background:rgba(23,19,14,.62);backdrop-filter:blur(7px)}
+.rf-stage{position:relative;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+.rf-stage img{display:block;max-width:100%;max-height:min(66svh,720px);width:auto;height:auto;background:#e6e4de;transition:opacity .2s}
+.rf-dialog.loading .rf-stage img{opacity:.35}
+.rf-prev,.rf-next{position:absolute;top:50%;translate:0 -50%;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--paper);box-shadow:0 1px 6px #2015001f;z-index:1}
+.rf-prev{left:4px}.rf-next{right:4px}
+.rf-prev svg,.rf-next svg{width:20px;height:20px}
+.rf-cap{margin:14px 4px 0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.rf-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 4px 0;min-height:44px}
+.rf-count{font-size:14px;color:var(--soft)}
+.rf-src.pill{position:static;animation:none;height:44px;padding:0 14px 0 18px;gap:6px;text-decoration:none;margin-left:auto}
+.rf-src svg{width:15px;height:15px;color:var(--terracotta)}
+.rf-src[hidden]{display:none}
+@media(max-width:590px){.rf-dialog{padding:50px 12px 12px;border-radius:18px}.rf-stage img{max-height:58svh}}
+.refs figure.wide{column-span:all}

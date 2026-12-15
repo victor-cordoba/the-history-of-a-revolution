@@ -803,17 +803,12 @@
     "url": "https://cnduk.org/the-symbol/"
    },
    {
-    "img": "25b-7.webp",
-    "w": 372,
-    "h": 720,
-    "caption": "How N and D form the peace sign, research note"
-   },
-   {
     "img": "25b-8.webp",
     "w": 1400,
     "h": 351,
     "caption": "Holtom’s N and D, the peace sign and its inversion",
-    "url": "https://cnduk.org/the-symbol/"
+    "url": "https://cnduk.org/the-symbol/",
+    "wide": true
    }
   ]
  },

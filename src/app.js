@@ -405,10 +405,38 @@ export default async function start(version) {
   const quote = p => { const [q, by] = p.split('\n— '); return `<blockquote>${esc(q)}<cite>— ${esc(by)}</cite></blockquote>`; };
 
   const plan = w => `<svg viewBox="0 0 ${W.w} ${W.h}" aria-hidden="true">${works.map(o => `<rect x="${o.box[0]}" y="${o.box[1]}" width="${o.box[2]}" height="${o.box[3]}"${o === w ? ' class="here"' : ''}/>`).join('')}</svg>`;
-  const figure = r => {
-    const inner = `<img src="refs/${r.img}" width="${r.w}" height="${r.h}" loading="lazy" decoding="async" alt=""><figcaption>${r.url ? esc(r.caption).replace(/\S+$/, w => `<span>${w}${icon(ICON.out)}</span>`) : esc(r.caption)}</figcaption>`;
-    return `<figure>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${inner}</a>` : inner}</figure>`;
-  };
+  const figure = (r, i) => `<figure${r.wide ? ' class="wide"' : ''}><button type="button" class="ref-open" data-i="${i}" aria-haspopup="dialog" aria-label="Enlarge: ${esc(r.caption)}"><img src="refs/${r.img}" width="${r.w}" height="${r.h}" loading="lazy" decoding="async" alt=""><figcaption>${esc(r.caption)}</figcaption></button></figure>`;
+  // References open in a viewer inside the site; the original source is one button away.
+  function refViewer(w) {
+    const refs = w.refs, many = refs.length > 1;
+    const arrow = (cls, d, label) => `<button type="button" class="rf-${cls}" aria-label="${label}">${icon(d)}</button>`;
+    page.insertAdjacentHTML('beforeend', `<dialog class="rf-dialog" aria-labelledby="rf-cap"><button class="st-close" aria-label="Close">${icon('M6 6l12 12M18 6L6 18')}</button><div class="rf-stage">${many ? arrow('prev', 'M15 5l-7 7 7 7', 'Previous reference') : ''}<img alt=""><span class="rf-wait"></span>${many ? arrow('next', 'M9 5l7 7-7 7', 'Next reference') : ''}</div><p id="rf-cap" class="rf-cap"></p><div class="rf-foot"><span class="rf-count"></span><a class="rf-src pill" target="_blank" rel="noopener">Original source${icon(ICON.out)}</a></div></dialog>`);
+    const modal = $('.rf-dialog', page), pic = $('.rf-stage img', modal), src = $('.rf-src', modal);
+    let at = 0, opener = null;
+    function show(i) {
+      at = (i + refs.length) % refs.length; const r = refs[at];
+      modal.classList.add('loading'); pic.onload = () => modal.classList.remove('loading');
+      pic.width = r.w; pic.height = r.h; pic.src = 'refs/' + r.img; if (pic.complete) modal.classList.remove('loading');
+      $('.rf-cap', modal).textContent = r.caption;
+      $('.rf-count', modal).textContent = many ? `${at + 1} / ${refs.length}` : '';
+      src.hidden = !r.url; if (r.url) src.href = r.url;
+    }
+    const close = () => { if (modal.open) modal.close(); };
+    modal.onclose = () => opener?.focus({ preventScroll: true });
+    $('.st-close', modal).onclick = close;
+    modal.onclick = e => { if (e.target === modal) close(); };
+    if (many) { $('.rf-prev', modal).onclick = () => show(at - 1); $('.rf-next', modal).onclick = () => show(at + 1); }
+    modal.onkeydown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (many && e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); show(at - 1); }
+      else if (many && e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); show(at + 1); }
+    };
+    let sx = null;
+    const stage = $('.rf-stage', modal);
+    stage.addEventListener('pointerdown', e => { sx = e.clientX; });
+    stage.addEventListener('pointerup', e => { if (many && sx !== null && Math.abs(e.clientX - sx) > 50) show(at + (e.clientX < sx ? 1 : -1)); sx = null; });
+    for (const b of page.querySelectorAll('.ref-open')) b.onclick = () => { opener = b; show(Number(b.dataset.i)); if (!modal.open) modal.showModal(); };
+  }
   function workPage(w) {
     const ext = w.file.split('.').pop(), name = `The History of a Revolution, ${w.title.replace(/[\\/:*?"<>|¿]/g, '')}.${ext}`;
     const side = Math.max(w.size[0], w.size[1]), shown = w.sizes.filter(s => s <= 2560 || s === side && side < 2560);
@@ -426,6 +454,7 @@ export default async function start(version) {
       </article></div>
       <section class="sources text-in"><h2>References</h2><div class="refs">${w.refs.map(figure).join('')}${(w.notes || []).map(([t, en, src]) => `<div class="note"><b lang="zh-Hant">${t}</b>${esc(en)}<small>${esc(src)}</small></div>`).join('')}</div></section>
     </main>`;
+    refViewer(w);
     const img = $('.hero img', page), ready = () => img.classList.add('on');
     img.onload = () => img.decode().then(ready, ready);
     $('.share', page).onclick = async () => {
