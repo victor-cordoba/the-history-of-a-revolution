@@ -32,6 +32,12 @@ node build.mjs
 
 Lee los másteres desde la carpeta que contiene este proyecto. Para usar otra, `EXHIBITION_ROOT="/ruta" node build.mjs`. Los originales nunca se modifican.
 
+## Pared de hormigón
+
+La pared es la fotografía del montaje definitivo en hormigón, sin carteles ni textos impresos. `src/concrete.mjs` se ejecuta al final de `node build.mjs`: lee `src/concrete/placement.json`, coloca cada obra en la foto con su matriz y añade las dos cartelas (`entrance.svg`, A4 a la izquierda, y `exit.svg`, A5 a la derecha) como zonas táctiles. Tocar una cartela abre `#/entrance` o `#/exit`, las mismas pantallas del menú. Si cambia el conjunto de obras o sus medidas, la construcción se detiene.
+
+Los SVG son trazados de los PDF definitivos. Si se corrige un texto, actualiza el PDF, el SVG de `src/concrete/` y los párrafos de `private/exhibition.json`, que siguen alimentando las pantallas de texto.
+
 ## Publicar
 
 La web está en Hostinger, en la carpeta propia del subdominio, separada de la web principal. El repositorio no publica solo.

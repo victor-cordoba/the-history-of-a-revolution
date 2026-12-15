@@ -207,17 +207,59 @@ export default async function start(version) {
   const load = u => `${u}?v=${version}`;
   const data = await (await fetch(load('exhibition.json'))).json();
   const { works, wall: W } = data, bySlug = new Map(works.map(w => [w.slug, w]));
-  for (const w of works) {
+  const targets = works.concat(W.panels || []);
+  for (const w of targets) {
     const [a, b, c, d, e, f] = w.m, [, , ww, wh] = w.box;
+    if (!w.size) w.size = [ww, wh];
     w.ratio = w.size[0] / w.size[1]; w.long = Math.max(ww, wh); w.scale = Math.hypot(a, b);
     w.corners = [[0, 0], [ww, 0], [ww, wh], [0, wh]].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
     const xs = w.corners.map(p => p[0]), ys = w.corners.map(p => p[1]);
     w.rect = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
   }
-  const bounds = works.reduce((r, { rect: q }) => [Math.min(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.max(r[3], q[3])], [1e9, 1e9, -1e9, -1e9]);
+  const bounds = targets.reduce((r, { rect: q }) => [Math.min(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.max(r[3], q[3])], [1e9, 1e9, -1e9, -1e9]);
 
   /* ---------- The wall ---------- */
   const home = $('#home'), page = $('#page'), fitButton = $('#fit'), hint = $('#hint'), list = $('#posters');
+  // The wall handles pan, pinch and tap. The existing nav provides keyboard links.
+  for (const w of W.panels || []) {
+    const el = w.el = document.createElement('img');
+    el.id = 'panel-' + w.slug;
+    el.draggable = false;
+    el.alt = '';
+    el.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;user-select:none;background:#fffefa';
+    el.hidden = true;
+    el.src = load(w.slug + '.svg');
+    $('.rooms').before(el);
+  }
+  const bleeds = new WeakMap();
+  function edges(room) {
+    if (bleeds.has(room)) return bleeds.get(room);
+    const outputs = [];
+    for(const side of [0,1,2,3]) {
+      const canvas = document.createElement('canvas');
+      const horiz = side < 2, w = horiz ? 640 : 160, h = horiz ? 160 : 640;
+      canvas.width=w;canvas.height=h;
+      const c=canvas.getContext('2d'); c.imageSmoothingQuality='high';
+      const length=horiz?w:h;
+      c.drawImage(room,side===3?room.width-3:0,side===1?room.height-3:0,horiz?room.width:3,horiz?3:room.height,0,0,horiz?w:1,horiz?1:h);
+      const edge=c.getImageData(0,0,horiz?w:1,horiz?1:h).data;
+      const sums=new Float32Array((length+1)*3);
+      for(let i=0;i<length;i++)for(let rgb=0;rgb<3;rgb++)sums[(i+1)*3+rgb]=sums[i*3+rgb]+edge[i*4+rgb];
+      const surface=c.createImageData(w,h);
+      for(let row=0;row<160;row++){
+        const band=side===0||side===2 ? 159-row:row, radius=2+row*3;
+        for(let i=0;i<length;i++){
+          const j=(horiz?band*w+i:i*w+band)*4;
+          const a=Math.max(0,i-radius), b=Math.min(length,i+radius+1);
+          for(let rgb=0;rgb<3;rgb++) surface.data[j+rgb]=(sums[b*3+rgb]-sums[a*3+rgb])/(b-a);
+          surface.data[j+3]=255;
+        }
+      }
+      c.putImageData(surface,0,0);
+      outputs.push(canvas);
+    }
+    bleeds.set(room,outputs);return outputs;
+  }
   let room, atlas, pressed = null, hidden = null, ring = null, current = null;
 
   const shadow = (() => { // one soft shadow, stretched in nine pieces under every sheet
@@ -239,13 +281,47 @@ export default async function start(version) {
     safe() {
       const { W: w, H: h } = this;
       if (h > w) return { l: w * 0.03, r: w * 0.97, t: h * 0.04, b: h * 0.72 };
-      return { l: w * 0.07, r: w * 0.93, t: Math.max(h * 0.1, 22), b: h - Math.max(h * 0.16, 76) };
+      return { l: w * 0.07, r: w * 0.93, t: Math.max(h * 0.1, 22), b: h - Math.max(h * 0.16, Math.min(h * 0.35, 127)) };
     },
     draw(x, c) {
       const d = dpr(), s = d * c.k, ox = d * this.W / 2 - c.x * s, oy = d * this.H / 2 - c.y * s;
       x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#c8c2bb'; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
       x.imageSmoothingQuality = 'high';
-      if (room) { x.setTransform(s, 0, 0, s, ox, oy); x.drawImage(room, 0, -W.sky, W.room[0], W.room[1] + W.sky); }
+      if (room) {
+        x.setTransform(s, 0, 0, s, ox, oy);
+        const [rw,rh]=W.room;
+        // Let small screens fall off gently beyond the edges of the photo.
+        if(oy>0 || oy+s*rh<x.canvas.height || ox>0 || ox+s*rw<x.canvas.width) {
+          x.fillStyle='#b4a99c'; x.fillRect(-6000,-6000,rw+12000,rh+12000);
+          let n=-1;for(const [left,top,w,h,a,b,u,v,x0,y0,x1,y1,on] of [
+            [0,-550,rw,551,0,0,room.width,2,0,0,0,-380,oy>0],
+            [0,rh-1,rw,551,0,room.height-2,room.width,2,0,rh,0,rh+470,oy+rh*s<x.canvas.height],
+            [-550,0,551,rh,0,0,2,room.height,0,0,-230,0,ox>0],
+            [rw-1,0,551,rh,room.width-2,0,2,room.height,rw,0,rw+230,0,ox+rw*s<x.canvas.width]
+          ]) {
+            n++;if(!on)continue;
+            x.drawImage(edges(room)[n],left,top,w,h);
+            const fade=x.createLinearGradient(x0,y0,x1,y1);
+            fade.addColorStop(0,'rgba(180,169,156,0)'); fade.addColorStop(1,'#b4a99c');
+            x.fillStyle=fade; x.fillRect(left,top,w,h);
+          }
+        }
+        x.drawImage(room, 0, -W.sky, W.room[0], W.room[1] + W.sky);
+      }
+      // Resize vector surfaces at the camera resolution. Only skew and translation
+      // are left to CSS. The same affine coordinates drive the shadow and hit test.
+      for (const w of W.panels || []) {
+        w.el.hidden = !onScreen(w, c, this);
+        if (w.el.hidden) continue;
+        const [a,b,g,h,e,f] = w.m, [, ,bw,bh] = w.box;
+        const u = w.scale, v = Math.hypot(g,h), style = w.el.style;
+        style.width = (bw*c.k*u) + 'px';
+        style.height = (bh*c.k*v) + 'px';
+        style.transform = 'matrix(' + [a/u,b/u,g/v,h/v,e*c.k+ox/d,f*c.k+oy/d].join(',') + ')';
+        style.opacity = w === pressed ? '.82' : '1';
+        x.setTransform(a*s,b*s,g*s,h*s,e*s+ox,f*s+oy);
+        castShadow(x,bw,bh);
+      }
       for (const w of works) {
         if (!onScreen(w, c, this)) continue;
         const [a, b, e, f, tx, ty] = w.m, [bx, by, bw, bh] = w.box;
@@ -281,7 +357,7 @@ export default async function start(version) {
   function hit(p) {
     const [x, y] = wall.world(p.x, p.y), reach = (coarse.matches ? 9 : 3) / wall.cam.k;
     let best = null, near = reach;
-    for (const w of works) {
+    for (const w of targets) {
       const [a, b, c, d, e, f] = w.m, det = a * d - b * c, u = (d * (x - e) - c * (y - f)) / det, v = (a * (y - f) - b * (x - e)) / det;
       const gap = Math.hypot(Math.max(-u, 0, u - w.box[2]), Math.max(-v, 0, v - w.box[3])) * w.scale;
       if (gap === 0) return w;
@@ -290,7 +366,7 @@ export default async function start(version) {
     return best;
   }
   function dismissHint() { hint.classList.add('gone'); }
-  hint.textContent = coarse.matches ? 'Pinch to zoom · Tap a poster' : 'Scroll to zoom · Click a poster';
+  hint.textContent = coarse.matches ? 'Pinch to zoom · Tap a poster or text' : 'Scroll to zoom · Click a poster or text';
   images.onload = () => { wall.paint(); viewer.paint(); };
   fitButton.onclick = () => { wall.fly(wall.fit(), 560); list.querySelector('a').focus({ preventScroll: true }); ring = null; };
 
@@ -493,11 +569,11 @@ export default async function start(version) {
   });
 
   /* ---------- A reload finds the visitor where they were ---------- */
-  addEventListener('pagehide', () => { if (wall.W) sessionStorage.wall = JSON.stringify({ x: wall.cam.x, y: wall.cam.y, z: wall.cam.k / wall.fit().k }); });
+  addEventListener('pagehide', () => { if (wall.W) sessionStorage["wall-" + version] = JSON.stringify({ x: wall.cam.x, y: wall.cam.y, z: wall.cam.k / wall.fit().k }); });
   history.scrollRestoration = 'manual';
   history.replaceState({ depth: depth() }, '', location.hash || '#/');
   wall.active = true; wall.resize();
-  try { const s = JSON.parse(sessionStorage.wall); if (s.z > 1.04) { wall.cam = wall.limit({ x: s.x, y: s.y, k: s.z * wall.fit().k }); dismissHint(); wall.changed(); } } catch {}
+  try { const s = JSON.parse(sessionStorage["wall-" + version]); if (s.z > 1.04) { wall.cam = wall.limit({ x: s.x, y: s.y, k: s.z * wall.fit().k }); dismissHint(); wall.changed(); } } catch {}
   render(true);
   const show = (wallFile, roomFile) => Promise.all([
     bitmap(load(wallFile)).then(b => { atlas = b; wall.paint(); viewer.paint(); if (here.work && !$('.hero img.on', page)) heroPreview(here.work); }),
