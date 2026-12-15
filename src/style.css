@@ -18,6 +18,8 @@ a{color:inherit}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 :focus-visible{outline:2px solid var(--terracotta);outline-offset:3px;border-radius:6px}
+/* Focus moved by the app after a tap stays invisible; the ring appears once the keyboard is used */
+html:not(.keys) :focus-visible{outline:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0}
 
 /* The wall */

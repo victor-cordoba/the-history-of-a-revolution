@@ -349,7 +349,8 @@ export default async function start(version) {
   // Keyboard and screen readers walk the wall through real links.
   list.innerHTML = works.map(w => `<li><a href="#/${w.slug}">${esc(w.title)}, ${esc(w.context)}</a></li>`).join('');
   let typing = false; // the outline belongs to the keyboard, not to fingers
-  addEventListener('keydown', () => { typing = true; }, true); addEventListener('pointerdown', () => { typing = false; }, true);
+  const keys = on => { typing = on; document.documentElement.classList.toggle('keys', on); };
+  addEventListener('keydown', () => keys(true), true); addEventListener('pointerdown', () => keys(false), true);
   list.addEventListener('focusin', e => {
     if (!typing) return;
     ring = bySlug.get(e.target.hash.slice(2)); const r = ring.rect, c = wall.cam, s = wall.safe();
