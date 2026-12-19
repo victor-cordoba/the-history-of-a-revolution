@@ -79,6 +79,19 @@ const json = JSON.stringify(pub);
 const leak = json.match(/\/Users\/|drive\.google|canva\.com|Máster|Pósters/);
 if (leak) throw new Error(`Private detail in the public index: ${leak[0]}`);
 await writeFile(path.join(DIST, 'exhibition.json'), json);
+// Spanish version: same works and images, texts from src/i18n/es.json.
+const es = JSON.parse(await readFile(path.join(here, 'src/i18n/es.json'), 'utf8'));
+const esWorks = works.map((w, i) => {
+  const id = ex.works[i].id, t = es.works[id];
+  if (!t) throw new Error(`Spanish text missing for ${id}`);
+  if (t.paragraphs.length !== w.paragraphs.length) throw new Error(`${id}: ${w.paragraphs.length} paragraphs in English, ${t.paragraphs.length} in Spanish`);
+  if (t.refs.length !== w.refs.length) throw new Error(`${id}: ${w.refs.length} references in English, ${t.refs.length} in Spanish`);
+  if ((t.notes || []).length !== (w.notes || []).length) throw new Error(`${id}: notes differ`);
+  return { ...w, context: t.context, medium: t.medium, paragraphs: t.paragraphs, credit: t.credit,
+    refs: w.refs.map((r, j) => ({ ...r, caption: t.refs[j] })), notes: t.notes || w.notes };
+});
+if (es.entrance.length !== pub.entrance.length || es.exit.length !== pub.exit.length) throw new Error('Spanish entrance or exit has a different number of paragraphs');
+await writeFile(path.join(DIST, 'exhibition.es.json'), JSON.stringify({ ...pub, entrance: es.entrance, exit: es.exit, works: esWorks }));
 await cp(path.join(here, 'src/refs'), path.join(DIST, 'refs'), { recursive: true, filter: f => !f.endsWith('.json') });
 await cp(path.join(here, 'src/fonts'), path.join(DIST, 'fonts'), { recursive: true });
 for (const f of ['app.js', 'style.css', 'icon.svg', '.htaccess']) await copyFile(path.join(here, 'src', f), path.join(DIST, f));

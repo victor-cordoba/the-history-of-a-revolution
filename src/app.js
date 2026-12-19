@@ -9,6 +9,26 @@ const EASE = 'cubic-bezier(.32,.72,0,1)';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Only paired ** marks carry emphasis from the exhibition copy.
 const rich = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+// Language: English by default, Spanish with ?lang=es or /es/. The choice is remembered.
+const LANG = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'es' || q === 'en') { try { localStorage.setItem('lang', q); } catch {} history.replaceState(history.state, '', location.pathname + location.hash); return q; }
+  try { return localStorage.getItem('lang') === 'es' ? 'es' : 'en'; } catch { return 'en'; }
+})();
+const ES = {
+  'The History of a Revolution': 'La historia de una revolución', 'Entrance': 'Entrada', 'Works': 'Obras', 'Exit': 'Salida',
+  'Pinch to zoom · Tap a poster or text': 'Pellizca para acercar · Toca un cartel o un texto',
+  'Scroll to zoom · Click a poster or text': 'Usa la rueda para acercar · Pulsa un cartel o un texto',
+  'Back': 'Atrás', 'Download': 'Descargar', 'References': 'Referencias', 'Share': 'Compartir', 'Show on wall': 'Ver en el muro',
+  'Link copied': 'Enlace copiado', 'Fit wall': 'Ver el muro', 'Close': 'Cerrar', 'Close preview': 'Cerrar vista previa',
+  'Original source': 'Fuente original', 'Previous reference': 'Referencia anterior', 'Next reference': 'Referencia siguiente', 'Enlarge': 'Ampliar',
+  'Copy': 'Copiar', 'Copied': 'Copiado', 'Copied. Paste in your chat.': 'Copiado. Pégalo en tu chat.', 'Get all 13': 'Descargar los 13',
+  'Copy a sticker and paste it into a chat.': 'Copia un sticker y pégalo en un chat.',
+  'Press and hold the image to copy or save it, or download the PNG.': 'Mantén pulsada la imagen para copiarla o guardarla, o descarga el PNG.',
+  'Copy the link to the stickers': 'Copia el enlace a los stickers', 'view full screen': 'ver a pantalla completa',
+  'The exhibition wall with 31 posters, the entrance text and the exit text. Use the list of works to open one.': 'El muro de la exposición con 31 carteles, el texto de entrada y el de salida. Usa la lista de obras para abrir uno.',
+};
+const t = s => LANG === 'es' ? ES[s] ?? s : s;
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON = { back: 'M15 5l-7 7 7 7', down: 'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14', out: 'M7 17L17 7M9 7h8v8', wall: 'M4 5h7v9H4zM14 5h6v5h-6zM14 13h6v6h-6zM4 17h7v2H4z', share: 'M12 15V4M8 7.5L12 3.5l4 4M7 11H5v9h14v-9h-2' };
 
@@ -206,7 +226,17 @@ class Stage {
 
 export default async function start(version) {
   const load = u => `${u}?v=${version}`;
-  const data = await (await fetch(load('exhibition.json'))).json();
+  const data = await (await fetch(load(LANG === 'es' ? 'exhibition.es.json' : 'exhibition.json'))).json();
+  if (LANG === 'es') {
+    document.documentElement.lang = 'es';
+    for (const a of document.querySelectorAll('.rooms a')) a.textContent = t(a.textContent);
+    $('#home h1').textContent = t('The History of a Revolution');
+    $('#wall').setAttribute('aria-label', t($('#wall').getAttribute('aria-label')));
+    $('#fit').lastChild.textContent = t('Fit wall');
+    $('#close').setAttribute('aria-label', t('Close'));
+  }
+  const langLink = $('#lang');
+  if (langLink) { const other = LANG === 'es' ? 'en' : 'es'; langLink.href = '?lang=' + other; langLink.textContent = other === 'es' ? 'Español' : 'English'; langLink.lang = other; }
   const { works, wall: W } = data, bySlug = new Map(works.map(w => [w.slug, w]));
   const targets = works.concat(W.panels || []);
   for (const w of targets) {
@@ -342,7 +372,7 @@ export default async function start(version) {
     return best;
   }
   function dismissHint() { hint.classList.add('gone'); }
-  hint.textContent = coarse.matches ? 'Pinch to zoom · Tap a poster or text' : 'Scroll to zoom · Click a poster or text';
+  hint.textContent = t(coarse.matches ? 'Pinch to zoom · Tap a poster or text' : 'Scroll to zoom · Click a poster or text');
   images.onload = () => { wall.paint(); viewer.paint(); };
   fitButton.onclick = () => { wall.fly(wall.fit(), 560); list.querySelector('a').focus({ preventScroll: true }); ring = null; };
 
@@ -399,18 +429,18 @@ export default async function start(version) {
   $('#close').onclick = () => back();
 
   /* ---------- Pages ---------- */
-  const bar = (right = '') => `<header class="bar"><button class="back">${icon(ICON.back)}Back</button>${right}</header>`;
+  const bar = (right = '') => `<header class="bar"><button class="back">${icon(ICON.back)}${t('Back')}</button>${right}</header>`;
   const megabytes = n => n < 1e6 ? `${Math.round(n / 1e3)} KB` : `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
-  const isAsk = p => p.startsWith('What is it about ');
+  const isAsk = p => p.startsWith('What is it about ') || p.startsWith('¿Qué tiene el ');
   const quote = p => { const [q, by] = p.split('\n— '); return `<blockquote>${esc(q)}<cite>— ${esc(by)}</cite></blockquote>`; };
 
   const plan = w => `<svg viewBox="0 0 ${W.w} ${W.h}" aria-hidden="true">${works.map(o => `<rect x="${o.box[0]}" y="${o.box[1]}" width="${o.box[2]}" height="${o.box[3]}"${o === w ? ' class="here"' : ''}/>`).join('')}</svg>`;
-  const figure = (r, i) => `<figure${r.wide ? ' class="wide"' : ''}><button type="button" class="ref-open" data-i="${i}" aria-haspopup="dialog" aria-label="Enlarge: ${esc(r.caption)}"><img src="refs/${r.img}" width="${r.w}" height="${r.h}" loading="lazy" decoding="async" alt=""><figcaption>${esc(r.caption)}</figcaption></button></figure>`;
+  const figure = (r, i) => `<figure${r.wide ? ' class="wide"' : ''}><button type="button" class="ref-open" data-i="${i}" aria-haspopup="dialog" aria-label="${t('Enlarge')}: ${esc(r.caption)}"><img src="refs/${r.img}" width="${r.w}" height="${r.h}" loading="lazy" decoding="async" alt=""><figcaption>${esc(r.caption)}</figcaption></button></figure>`;
   // References open in a viewer inside the site; the original source is one button away.
   function refViewer(w) {
     const refs = w.refs, many = refs.length > 1;
     const arrow = (cls, d, label) => `<button type="button" class="rf-${cls}" aria-label="${label}">${icon(d)}</button>`;
-    page.insertAdjacentHTML('beforeend', `<dialog class="rf-dialog" aria-labelledby="rf-cap"><button class="st-close" aria-label="Close">${icon('M6 6l12 12M18 6L6 18')}</button><div class="rf-stage">${many ? arrow('prev', 'M15 5l-7 7 7 7', 'Previous reference') : ''}<img alt=""><span class="rf-wait"></span>${many ? arrow('next', 'M9 5l7 7-7 7', 'Next reference') : ''}</div><p id="rf-cap" class="rf-cap"></p><div class="rf-foot"><span class="rf-count"></span><a class="rf-src pill" target="_blank" rel="noopener">Original source${icon(ICON.out)}</a></div></dialog>`);
+    page.insertAdjacentHTML('beforeend', `<dialog class="rf-dialog" aria-labelledby="rf-cap"><button class="st-close" aria-label="${t('Close')}">${icon('M6 6l12 12M18 6L6 18')}</button><div class="rf-stage">${many ? arrow('prev', 'M15 5l-7 7 7 7', t('Previous reference')) : ''}<img alt=""><span class="rf-wait"></span>${many ? arrow('next', 'M9 5l7 7-7 7', t('Next reference')) : ''}</div><p id="rf-cap" class="rf-cap"></p><div class="rf-foot"><span class="rf-count"></span><a class="rf-src pill" target="_blank" rel="noopener">${t('Original source')}${icon(ICON.out)}</a></div></dialog>`);
     const modal = $('.rf-dialog', page), pic = $('.rf-stage img', modal), src = $('.rf-src', modal);
     let at = 0, opener = null;
     function show(i) {
@@ -441,25 +471,25 @@ export default async function start(version) {
     const ext = w.file.split('.').pop(), name = `The History of a Revolution, ${w.title.replace(/[\\/:*?"<>|¿]/g, '')}.${ext}`;
     const side = Math.max(w.size[0], w.size[1]), shown = w.sizes.filter(s => s <= 2560 || s === side && side < 2560);
     const widths = shown.map(s => `${images.url(w, s)} ${Math.round(s * Math.min(1, w.ratio))}w`).join(', ');
-    page.innerHTML = `<div class="bg"></div>${bar(`<a class="download" href="${w.file}" download="${esc(name)}" aria-label="Download ${esc(w.title)}, ${w.size[0]} by ${w.size[1]} pixels, ${megabytes(w.bytes)}">Download${icon(ICON.down)}</a>`)}
+    page.innerHTML = `<div class="bg"></div>${bar(`<a class="download" href="${w.file}" download="${esc(name)}" aria-label="${t('Download')} ${esc(w.title)}, ${w.size[0]} × ${w.size[1]} px, ${megabytes(w.bytes)}">${t('Download')}${icon(ICON.down)}</a>`)}
     <main class="work ${w.ratio > 1.25 ? 'wide' : 'tall'}" style="--ar:${w.ratio}">
-      <div class="top"><a class="hero" href="#/${w.slug}/zoom" aria-label="${esc(w.title)}, view full screen"><canvas></canvas><img alt="" sizes="(min-width:740px) 50vw, 92vw" srcset="${widths}"></a>
+      <div class="top"><a class="hero" href="#/${w.slug}/zoom" aria-label="${esc(w.title)}, ${t('view full screen')}"><canvas></canvas><img alt="" sizes="(min-width:740px) 50vw, 92vw" srcset="${widths}"></a>
       <article class="label text-in">
         <h1>${esc(w.title)}</h1>
         <p class="context">${esc(w.context)}</p><p class="medium">${esc(w.medium)}</p>
         <div class="story">${w.paragraphs.map(p => `<p>${rich(p)}</p>`).join('')}</div>
         <p class="credit">${esc(w.credit)}</p>
         <div class="plan"><a class="map" href="#/" data-show="${w.slug}" tabindex="-1" aria-hidden="true">${plan(w)}</a>
-          <div class="actions"><a href="#/" data-show="${w.slug}">${icon(ICON.wall)}Show on wall</a><button class="share">${icon(ICON.share)}Share</button></div></div>
+          <div class="actions"><a href="#/" data-show="${w.slug}">${icon(ICON.wall)}${t('Show on wall')}</a><button class="share">${icon(ICON.share)}${t('Share')}</button></div></div>
       </article></div>
-      <section class="sources text-in"><h2>References</h2><div class="refs">${w.refs.map(figure).join('')}${(w.notes || []).map(([t, en, src]) => `<div class="note"><b lang="zh-Hant">${t}</b>${esc(en)}<small>${esc(src)}</small></div>`).join('')}</div></section>
+      <section class="sources text-in"><h2>${t('References')}</h2><div class="refs">${w.refs.map(figure).join('')}${(w.notes || []).map(([t, en, src]) => `<div class="note"><b lang="zh-Hant">${t}</b>${esc(en)}<small>${esc(src)}</small></div>`).join('')}</div></section>
     </main>`;
     refViewer(w);
     const img = $('.hero img', page), ready = () => img.classList.add('on');
     img.onload = () => img.decode().then(ready, ready);
     $('.share', page).onclick = async () => {
       const url = location.href.split('#')[0] + '#/' + w.slug;
-      try { if (navigator.share && coarse.matches) await navigator.share({ title: w.title, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch (e) { if (e.name !== 'AbortError') toast(url); }
+      try { if (navigator.share && coarse.matches) await navigator.share({ title: w.title, url }); else { await navigator.clipboard.writeText(url); toast(t('Link copied')); } } catch (e) { if (e.name !== 'AbortError') toast(url); }
     };
   }
   // Until the sharp image arrives, the hero shows what the wall already had.
@@ -471,7 +501,7 @@ export default async function start(version) {
   }
   function listPage() {
     const sorted = [...works].sort((a, b) => a.order - b.order);
-    page.innerHTML = `<div class="bg"></div>${bar()}<main class="list text-in"><h1>Works</h1><ul>${sorted.map(w => `<li><a href="#/${w.slug}"><i><img src="${images.url(w, 320)}" width="${Math.round(320 * Math.min(1, w.ratio))}" height="${Math.round(320 * Math.min(1, 1 / w.ratio))}" loading="lazy" decoding="async" alt=""></i><span><b>${esc(w.title)}</b><span>${esc(w.context)}</span></span></a></li>`).join('')}</ul><p class="more"><a class="pill to-stickers" href="#/stickers">Stickers${icon('M9 6l6 6-6 6')}</a></p></main>`;
+    page.innerHTML = `<div class="bg"></div>${bar()}<main class="list text-in"><h1>${t('Works')}</h1><ul>${sorted.map(w => `<li><a href="#/${w.slug}"><i><img src="${images.url(w, 320)}" width="${Math.round(320 * Math.min(1, w.ratio))}" height="${Math.round(320 * Math.min(1, 1 / w.ratio))}" loading="lazy" decoding="async" alt=""></i><span><b>${esc(w.title)}</b><span>${esc(w.context)}</span></span></a></li>`).join('')}</ul><p class="more"><a class="pill to-stickers" href="#/stickers">Stickers${icon('M9 6l6 6-6 6')}</a></p></main>`;
   }
   function stickerPage() {
     const stickers = [["S01","The Last Supper"],["S02","Last Man Standing"],["S04","Silence"],["S06","A Living Wage"],["S07","Beat Hate with Love"],["S08","I Gave Birth to God!"],["S09","Love in Action"],["S11","The First Funky Pontiff"],["S12","Jesus Saw That"],["S13","Haters Gonna Hate"],["S18","Every Means Every"],["S21","Ungroup"],["S23","Jesus Saves"]];
@@ -479,12 +509,12 @@ export default async function start(version) {
     const copyIcon = icon('M9 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM16 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2');
     const down = icon(ICON.down);
     const file = id => 'revolution-'+id.toLowerCase()+'.png';
-    const controls = ([id,name]) => `<div class="st-controls"><button type="button" class="st-copy" aria-label="Copy ${esc(name)}">${copyIcon}<span>Copy</span></button><a href="${source(id,true)}" download="${file(id)}" aria-label="Download ${esc(name)} as PNG">${down}<span>PNG</span></a></div>`;
+    const controls = ([id,name]) => `<div class="st-controls"><button type="button" class="st-copy" aria-label="Copy ${esc(name)}">${copyIcon}<span>${t('Copy')}</span></button><a href="${source(id,true)}" download="${file(id)}" aria-label="Download ${esc(name)} as PNG">${down}<span>PNG</span></a></div>`;
     const gallery = stickers.map(([id,name],i) => `<li data-index="${i}"><button type="button" class="st-look" aria-label="Enlarge ${esc(name)}" aria-haspopup="dialog"><img src="${source(id)}" alt="${esc(name)}" width="352" height="352" decoding="async"></button>${controls(stickers[i])}</li>`).join('');
-    page.innerHTML = `<div class="bg"></div>${bar('<button class="st-share">'+icon(ICON.share)+'Share</button>')}
+    page.innerHTML = `<div class="bg"></div>${bar('<button class="st-share">'+icon(ICON.share)+t('Share')+'</button>')}
      <main class="st-page text-in">
-      <div class="st-title"><h1>Stickers</h1><a class="st-pack" href="${load('stickers/revolution.wastickers')}" download="revolution.wastickers">${down}Get all 13</a></div>
-      <p class="st-intro">Copy a sticker and paste it into a chat.</p>
+      <div class="st-title"><h1>Stickers</h1><a class="st-pack" href="${load('stickers/revolution.wastickers')}" download="revolution.wastickers">${down}${t('Get all 13')}</a></div>
+      <p class="st-intro">${t('Copy a sticker and paste it into a chat.')}</p>
       <details class="st-help"><summary>How to add the pack to WhatsApp${icon('M6 9l6 6 6-6')}</summary>
        <ol>
         <li>On your phone, install <a href="https://apps.apple.com/app/id1443326857" target="_blank" rel="noopener noreferrer">Sticker Maker Studio for iPhone</a> or <a href="https://play.google.com/store/apps/details?id=com.marsvard.stickermakerforwhatsapp" target="_blank" rel="noopener noreferrer">Sticker maker for Android</a>.</li>
@@ -495,9 +525,9 @@ export default async function start(version) {
       </details>
       <ul class="st-grid">${gallery}</ul>
      </main>
-     <dialog class="st-dialog" aria-labelledby="st-name"><button class="st-close" aria-label="Close preview">${icon('M6 6l12 12M18 6L6 18')}</button><div class="st-preview"></div></dialog>`;
+     <dialog class="st-dialog" aria-labelledby="st-name"><button class="st-close" aria-label="${t('Close preview')}">${icon('M6 6l12 12M18 6L6 18')}</button><div class="st-preview"></div></dialog>`;
     const modal = $('.st-dialog',page), inner = $('.st-preview',modal);
-    const tip = 'Press and hold the image to copy or save it, or download the PNG.';
+    const tip = t('Press and hold the image to copy or save it, or download the PNG.');
     function preview(i,note='') {
       const [id,name] = stickers[i];
       inner.innerHTML = `<img src="${source(id,true)}" alt="${esc(name)}" width="512" height="512"><h2 id="st-name">${esc(name)}</h2>${controls(stickers[i])}<p role="status">${esc(note)}</p>`;
@@ -527,11 +557,11 @@ export default async function start(version) {
         png.catch(()=>{});
         await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
         if(!button.isConnected)return;
-        button.classList.add('st-done');$('span',button).textContent='Copied';
-        const msg = 'Copied. Paste in your chat.';
+        button.classList.add('st-done');$('span',button).textContent=t('Copied');
+        const msg = t('Copied. Paste in your chat.');
         if(modal.open)$('p',inner).textContent=msg;
         else toast(msg);
-        clearTimeout(button.resetCopy);button.resetCopy=setTimeout(()=>{button.classList.remove('st-done');$('span',button).textContent='Copy';},2150);
+        clearTimeout(button.resetCopy);button.resetCopy=setTimeout(()=>{button.classList.remove('st-done');$('span',button).textContent=t('Copy');},2150);
       } catch {
         if(!button.isConnected)return;
         if(modal.open)$('p',inner).textContent=tip;
@@ -547,17 +577,17 @@ export default async function start(version) {
     $('.st-share',page).onclick = async () => {
       const url = location.href.split('#')[0]+'#/stickers';
       try {
-        if(navigator.share && coarse.matches)await navigator.share({title:'The History of a Revolution · Stickers',url});
-        else {await navigator.clipboard.writeText(url);toast('Link copied');}
-      } catch(e) { if(e.name!=='AbortError') window.prompt('Copy the link to the stickers',url); }
+        if(navigator.share && coarse.matches)await navigator.share({title:t('The History of a Revolution')+' · Stickers',url});
+        else {await navigator.clipboard.writeText(url);toast(t('Link copied'));}
+      } catch(e) { if(e.name!=='AbortError') window.prompt(t('Copy the link to the stickers'),url); }
     };
   }
 
   function textPage(kind) {
     const p = data[kind];
     const ask = `<p class="ask">${rich(p.find(isAsk))}</p>`;
-    const body = p.filter(t => !isAsk(t) && !t.includes('\n— ') && t !== 'The History of a Revolution').map(t => `<p>${rich(t)}</p>`).join(''), q = quote(p.find(t => t.includes('\n— ')));
-    page.innerHTML = `<div class="bg"></div>${bar()}<main class="text ${kind} text-in">${kind === 'entrance' ? `${q}<h1>The History of a Revolution</h1><div class="body">${body}</div>${ask}` : `${ask}<div>${body}</div>${q}`}</main>`;
+    const body = p.filter(x => !isAsk(x) && !x.includes('\n— ') && x !== t('The History of a Revolution')).map(x => `<p>${rich(x)}</p>`).join(''), q = quote(p.find(t => t.includes('\n— ')));
+    page.innerHTML = `<div class="bg"></div>${bar()}<main class="text ${kind} text-in">${kind === 'entrance' ? `${q}<h1>${t('The History of a Revolution')}</h1><div class="body">${body}</div>${ask}` : `${ask}<div>${body}</div>${q}`}</main>`;
   }
   let toastTimer;
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200); }
@@ -634,7 +664,8 @@ export default async function start(version) {
   const remember = () => { if (here && here.name !== 'wall') scrolls.set(here.hash, page.scrollTop); };
   function render(forward, focus) {
     const from = here, r = route(); r.hash = location.hash; here = r;
-    document.title = r.work ? `${r.work.title} · The History of a Revolution` : r.name === 'wall' ? 'The History of a Revolution' : `${r.name[0].toUpperCase() + r.name.slice(1)} · The History of a Revolution`;
+    const site = t('The History of a Revolution');
+    document.title = r.work ? `${r.work.title} · ${site}` : r.name === 'wall' ? site : `${t(r.name[0].toUpperCase() + r.name.slice(1))} · ${site}`;
     if (from?.name === r.name) { if (r.zoom && !from.zoom) openZoom(true); else if (from.zoom && !r.zoom) closeZoom(true); else if (focus) wall.fly(wall.limit(wall.frame(focus.rect, 0.5))); return; }
     if (from?.zoom) closeZoom(false);
     if (r.name === 'wall') showWall(from, focus);

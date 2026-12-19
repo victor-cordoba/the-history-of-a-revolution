@@ -187,3 +187,5 @@ body:has(.rf-dialog[open]) #page{overflow:hidden}
 .rf-src[hidden]{display:none}
 @media(max-width:590px){.rf-dialog{padding:50px 12px 12px;border-radius:18px}.rf-stage img{max-height:58svh}}
 .refs figure.wide{column-span:all}
+/* Language switch */
+.lang{left:calc(var(--l) + 14px);right:auto;padding:0 16px;text-decoration:none;color:var(--ink)}

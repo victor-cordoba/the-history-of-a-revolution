@@ -49,3 +49,11 @@ La web está en Hostinger, en la carpeta propia del subdominio, separada de la w
 No quites `no-transform` de `.htaccess`. Sin eso, la CDN de Hostinger reduce las imágenes y las descargas dejan de ser los originales.
 
 Cada obra tiene su dirección, por ejemplo `https://revolution.victorcordoba.com/#/love-anyway`.
+
+## Versión en español
+
+- Los textos en español están en `src/i18n/es.json`, ordenados por el id de cada obra (el mismo de `src/refs/refs.json`). Cada obra tiene `context`, `medium`, `paragraphs`, `credit`, `refs` (un pie por referencia, en el mismo orden) y, si hace falta, `notes`.
+- La compilación genera `dist/exhibition.es.json` y para si falta una obra o si no coincide el número de párrafos o de referencias con el inglés. Si cambias un texto en inglés, cambia también su versión española.
+- Los botones y avisos de la interfaz están en el diccionario `ES` al principio de `src/app.js`.
+- El botón de arriba a la izquierda del muro cambia de idioma y lo recuerda en el navegador. `/?lang=es` y `/es/` abren directamente la versión en español.
+- Las cartelas de entrada y salida dibujadas en el muro siguen en inglés. Al abrirlas, el texto sale en el idioma elegido.
